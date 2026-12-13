@@ -329,7 +329,6 @@ export default function App() {
                 onAddToCart={handleAddToCart}
                 onUpdateCartQty={handleUpdateCartQty}
                 onSelectRestaurant={handleOpenRestaurant}
-                onOpenDish={handleOpenDish}
               />
             )}
 
@@ -355,7 +354,6 @@ export default function App() {
                 onAddToCart={handleAddToCart}
                 onUpdateCartQty={handleUpdateCartQty}
                 onSelectRestaurant={handleOpenRestaurant}
-                onOpenDish={handleOpenDish}
               />
             )}
 

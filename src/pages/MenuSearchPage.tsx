@@ -12,8 +12,18 @@ interface MenuSearchPageProps {
   onAddToCart: (item: MenuItem, restaurantName: string) => void;
   onUpdateCartQty: (itemId: string, delta: number) => void;
   onSelectRestaurant: (restaurantId: string) => void;
-  onOpenDish: (itemId: string) => void;
 }
+
+const CATEGORY_ORDER = [
+  'Mains',
+  'Sides & Snacks',
+  'Desserts & Drinks',
+  'Biryani & Bowls',
+  'Burgers & Pizza',
+  'World Cuisine',
+  'Ice Cream & Cookies',
+  'World Desserts',
+] as const;
 
 export function MenuSearchPage({
   restaurants,
@@ -24,7 +34,6 @@ export function MenuSearchPage({
   onAddToCart,
   onUpdateCartQty,
   onSelectRestaurant,
-  onOpenDish,
 }: MenuSearchPageProps) {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedRestaurant, setSelectedRestaurant] = useState('All');
@@ -36,8 +45,11 @@ export function MenuSearchPage({
   );
 
   const categories = useMemo(() => {
-    const unique = Array.from(new Set(menuItems.map((i) => i.category)));
-    return ['All', ...unique];
+    const available = new Set(menuItems.map((item) => item.category));
+    return [
+      'All',
+      ...CATEGORY_ORDER.filter((category) => available.has(category)),
+    ];
   }, [menuItems]);
 
   const filtered = useMemo(() => {
@@ -215,7 +227,6 @@ export function MenuSearchPage({
                         onAdd={onAddToCart}
                         onUpdateQty={onUpdateCartQty}
                         onOpenRestaurant={onSelectRestaurant}
-                        onOpenDish={onOpenDish}
                       />
                     ))}
                   </div>
@@ -234,7 +245,6 @@ export function MenuSearchPage({
               onAdd={onAddToCart}
               onUpdateQty={onUpdateCartQty}
               onOpenRestaurant={onSelectRestaurant}
-              onOpenDish={onOpenDish}
             />
           ))}
         </div>

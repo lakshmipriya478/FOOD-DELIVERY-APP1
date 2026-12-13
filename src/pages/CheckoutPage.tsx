@@ -9,6 +9,7 @@ import {
   Plus,
   Smartphone,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { api } from '../lib/api';
@@ -97,6 +98,8 @@ export function CheckoutPage({
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [placedOrder, setPlacedOrder] = useState<Order | null>(null);
+  const [thankYouOpen, setThankYouOpen] = useState(false);
 
   const subtotal = items.reduce(
     (sum, entry) => sum + entry.menuItem.price * entry.quantity,
@@ -109,6 +112,8 @@ export function CheckoutPage({
       ? Math.round(subtotal * 0.15 * 100) / 100
       : appliedPromo.startsWith('THANKYOU50-') && subtotal >= 499
       ? 50
+      : /^GAME\d+-/.test(appliedPromo)
+      ? Number(appliedPromo.match(/^GAME(\d+)-/)?.[1] ?? 0)
       : 0;
   const afterDiscount = Math.max(0, subtotal - discount);
   const deliveryFee =
@@ -131,6 +136,11 @@ export function CheckoutPage({
     } else if (code.startsWith('THANKYOU50-') && subtotal >= 499) {
       setAppliedPromo(code);
       setPromoMessage('Thank-you gift card applied — ₹50 off!');
+    } else if (/^GAME\d+-/.test(code)) {
+      setAppliedPromo(code);
+      setPromoMessage(
+        `Game reward applied — ₹${Number(code.match(/^GAME(\d+)-/)?.[1] ?? 0)} off!`
+      );
     } else {
       setAppliedPromo('');
       setPromoMessage(
@@ -183,7 +193,8 @@ export function CheckoutPage({
         },
         token
       );
-      onOrderPlaced(order);
+      setPlacedOrder(order);
+      setThankYouOpen(true);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to place your order.'
@@ -214,7 +225,17 @@ export function CheckoutPage({
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 backdrop-blur-sm sm:p-6">
+      <div className="relative max-h-[calc(100vh-1.5rem)] w-full max-w-6xl overflow-y-auto rounded-3xl bg-[#FAF9F7] shadow-2xl sm:max-h-[calc(100vh-3rem)]">
+        <button
+          type="button"
+          onClick={onBack}
+          className="sticky right-4 top-4 z-10 ml-auto mr-4 mt-4 flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-[#171614] shadow-sm hover:text-[#E84A27] cursor-pointer"
+          aria-label="Close checkout"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+        <div className="px-4 pb-8 sm:px-6">
       <button
         type="button"
         onClick={onBack}
@@ -735,6 +756,41 @@ export function CheckoutPage({
           </button>
         </aside>
       </form>
+        </div>
+      </div>
+
+      {thankYouOpen && placedOrder && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Thank you for your order"
+        >
+          <div className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-2xl">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#ECF7EF] text-[#15803D]">
+              <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <h2 className="mt-5 font-display text-3xl font-bold text-[#171614]">
+              Thank you for ordering!
+            </h2>
+            <p className="mt-3 text-base leading-relaxed text-[#6B6661]">
+              Enjoy the food with happiness and love. Your order
+              <span className="font-semibold text-[#171614]">
+                {' '}
+                {placedOrder.orderCode}
+              </span>{' '}
+              is confirmed.
+            </p>
+            <button
+              type="button"
+              onClick={() => onOrderPlaced(placedOrder)}
+              className="mt-6 w-full rounded-xl bg-[#E84A27] px-5 py-3 text-sm font-semibold text-white hover:bg-[#CF3D1D] transition-colors cursor-pointer"
+            >
+              View order &amp; play games
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

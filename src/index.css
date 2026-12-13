@@ -260,6 +260,7 @@
   transform-style: preserve-3d;
   transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
   cursor: pointer;
+  isolation: isolate;
 }
 
 .game-card::after {
@@ -275,18 +276,96 @@
 }
 
 .game-card:hover {
-  transform: perspective(700px) translateY(-5px) rotateX(2deg) rotateY(-2deg);
+  transform: perspective(700px) translateY(-8px) rotateX(5deg) rotateY(-4deg) scale(1.02);
   border-color: var(--game-accent);
-  box-shadow: 0 22px 38px -24px rgba(23,22,20,.55);
+  box-shadow: 0 26px 44px -24px color-mix(in srgb, var(--game-accent) 55%, transparent);
+}
+
+.game-card:nth-child(2n) {
+  transform: rotate(0.6deg);
+}
+
+.game-card:nth-child(3n) {
+  transform: rotate(-0.6deg);
+}
+
+.game-card:hover:nth-child(2n),
+.game-card:hover:nth-child(3n) {
+  transform: perspective(700px) translateY(-8px) rotateX(5deg) rotateY(-4deg) scale(1.02);
 }
 
 .game-modal {
   animation: game-pop 260ms cubic-bezier(.22,.61,.36,1) both;
+  border: 1px solid rgba(255,255,255,.7);
+  background:
+    radial-gradient(circle at 12% 12%, rgba(232,74,39,.12), transparent 25%),
+    radial-gradient(circle at 88% 90%, rgba(124,58,237,.12), transparent 30%),
+    #fff;
 }
 
 .game-arena {
   min-height: 290px;
   perspective: 900px;
+}
+
+.game-arena .arcade-road,
+.game-arena .target-field,
+.game-arena .memory-grid {
+  box-shadow:
+    inset 0 0 38px rgba(255,255,255,.45),
+    0 22px 42px -24px rgba(23,22,20,.8);
+  transform: translateZ(12px);
+}
+
+.game-arena .arcade-road {
+  background:
+    linear-gradient(90deg, transparent 49%, rgba(255,255,255,.55) 50%, transparent 51%),
+    linear-gradient(135deg, #111827, #312E81 42%, #E84A27 72%, #FBBF24);
+}
+
+.game-arena .arcade-road::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,.55), transparent 12%),
+    radial-gradient(circle at 80% 22%, rgba(251,191,36,.7), transparent 10%);
+  pointer-events: none;
+}
+
+.game-arena .target-field {
+  background:
+    radial-gradient(circle at 30% 30%, #fff 0 5%, transparent 6%),
+    radial-gradient(circle at 75% 20%, #FDE68A 0 9%, transparent 10%),
+    linear-gradient(135deg, #FDF2F8, #DDD6FE 45%, #BAE6FD);
+}
+
+.game-arena .target-field button {
+  animation: target-bounce 900ms ease-in-out infinite alternate;
+  filter: drop-shadow(0 14px 8px rgba(124,58,237,.35));
+}
+
+.game-arena .memory-grid {
+  grid-template-columns: repeat(3, 1fr);
+  padding: 14px;
+  border-radius: 24px;
+  background:
+    linear-gradient(135deg, rgba(21,128,61,.12), rgba(232,74,39,.12)),
+    #fff;
+}
+
+.game-arena .memory-grid button {
+  min-height: 74px;
+  border: 2px solid rgba(21,128,61,.18);
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255,255,255,.9), transparent 28%),
+    linear-gradient(145deg, #DCFCE7, #FFF7ED);
+  box-shadow: 0 14px 24px -18px rgba(21,128,61,.75);
+  transform-style: preserve-3d;
+}
+
+.game-arena .memory-grid button:hover {
+  transform: translateY(-4px) rotateY(8deg) scale(1.04);
 }
 
 .game-score-row {
@@ -684,6 +763,11 @@
 
 @keyframes road-move {
   to { transform: rotateX(60deg) translateY(42px); }
+}
+
+@keyframes target-bounce {
+  from { transform: translate(-50%, -50%) rotate(-7deg) scale(.92); }
+  to { transform: translate(-50%, -58%) rotate(7deg) scale(1.08); }
 }
 
 @keyframes live-pulse {

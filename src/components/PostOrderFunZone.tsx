@@ -38,18 +38,33 @@ interface GameDefinition {
 }
 
 const GAMES: GameDefinition[] = [
-  { id: 'car-racing', title: 'Turbo Car Racing', emoji: '🏎️', description: 'Switch lanes and beat the road.', kind: 'car-racing', accent: '#E84A27', soft: '#FFF1EC' },
-  { id: 'temple-run', title: 'Temple Run', emoji: '🏃', description: 'Jump the obstacles and run far.', kind: 'temple-run', accent: '#7C3AED', soft: '#F3EEFF' },
-  { id: 'arrow-shooting', title: 'Arrow Shooting', emoji: '🏹', description: 'Aim the moving target.', kind: 'arrow-shooting', accent: '#15803D', soft: '#ECF7EF' },
-  { id: 'bike-racing', title: 'Bike Racing', emoji: '🏍️', description: 'Lean left or right to pass.', kind: 'bike-racing', accent: '#BE185D', soft: '#FFF0F7' },
-  { id: 'tic-tac-toe', title: 'Tic-Tac-Toe', emoji: '❌', description: 'Beat the computer in 3-in-a-row.', kind: 'tic-tac-toe', accent: '#0F766E', soft: '#E8F7F5' },
-  { id: 'fight', title: 'Street Fight', emoji: '🥊', description: 'Punch, kick and win the round.', kind: 'fight', accent: '#2563EB', soft: '#EEF5FF' },
-  { id: 'maze', title: 'Maze Escape', emoji: '🧩', description: 'Find the exit before time ends.', kind: 'maze', accent: '#B45309', soft: '#FFF7E6' },
-  { id: 'memory', title: 'Power Memory', emoji: '🧠', description: 'Match all hidden power cards.', kind: 'memory', accent: '#9333EA', soft: '#FAF0FF' },
-  { id: 'reaction', title: 'Super Reaction', emoji: '⚡', description: 'Tap when the light turns green.', kind: 'reaction', accent: '#D97706', soft: '#FFF7E6' },
-  { id: 'dodge', title: 'Dodge Master', emoji: '🛡️', description: 'Move to dodge incoming blocks.', kind: 'dodge', accent: '#0D9488', soft: '#E7F8F6' },
-  { id: 'target', title: 'Target Blast', emoji: '🎯', description: 'Hit 5 moving targets.', kind: 'target', accent: '#DC2626', soft: '#FFF0F0' },
-  { id: 'puzzle', title: 'Brain Puzzle', emoji: '🧩', description: 'Complete the 4-piece pattern.', kind: 'puzzle', accent: '#DB2777', soft: '#FFF0F7' },
+  {
+    id: 'car-racing',
+    title: 'Rainbow Rocket Race',
+    emoji: '🏎️',
+    description: 'Switch lanes, dodge the silly rival, and race to the rainbow!',
+    kind: 'car-racing',
+    accent: '#E84A27',
+    soft: '#FFF1EC',
+  },
+  {
+    id: 'target',
+    title: 'Wacky Target Blast',
+    emoji: '🎯',
+    description: 'Pop five bouncing targets before the cheeky AI catches you.',
+    kind: 'target',
+    accent: '#7C3AED',
+    soft: '#F3EEFF',
+  },
+  {
+    id: 'memory',
+    title: 'Funny Food Memory',
+    emoji: '🍕',
+    description: 'Match playful food pairs and unlock a tasty bonus.',
+    kind: 'memory',
+    accent: '#15803D',
+    soft: '#ECF7EF',
+  },
 ];
 
 const LIVE_RIVAL_NAMES = [
@@ -64,6 +79,60 @@ const LIVE_RIVAL_NAMES = [
 interface PostOrderFunZoneProps {
   orderCode: string;
   customerName: string;
+}
+
+const WIN_LINES = [
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
+] as const;
+
+function getWinner(board: (string | null)[]) {
+  for (const line of WIN_LINES) {
+    const [a, b, c] = line;
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+      return board[a];
+    }
+  }
+  return null;
+}
+
+function findBestAiMove(board: (string | null)[]) {
+  const minimax = (nextBoard: (string | null)[], maximizing: boolean): number => {
+    const winner = getWinner(nextBoard);
+    if (winner === 'O') return 10;
+    if (winner === 'X') return -10;
+    if (nextBoard.every(Boolean)) return 0;
+
+    let best = maximizing ? -Infinity : Infinity;
+    nextBoard.forEach((cell, index) => {
+      if (cell) return;
+      const candidate = [...nextBoard];
+      candidate[index] = maximizing ? 'O' : 'X';
+      const score = minimax(candidate, !maximizing);
+      best = maximizing ? Math.max(best, score) : Math.min(best, score);
+    });
+    return best;
+  };
+
+  let bestScore = -Infinity;
+  let bestMove = -1;
+  board.forEach((cell, index) => {
+    if (cell) return;
+    const candidate = [...board];
+    candidate[index] = 'O';
+    const score = minimax(candidate, false);
+    if (score > bestScore) {
+      bestScore = score;
+      bestMove = index;
+    }
+  });
+  return bestMove;
 }
 
 function playTone(frequency: number, duration = 0.09) {
@@ -261,10 +330,7 @@ function GameArena({
     if (ticBoard[index] || status !== 'playing') return;
     const next = [...ticBoard];
     next[index] = 'X';
-    const win = (mark: string) =>
-      [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
-        .some((line) => line.every((cell) => next[cell] === mark));
-    if (win('X')) {
+    if (getWinner(next) === 'X') {
       setTicBoard(next);
       finish(30, 'You won Tic-Tac-Toe!');
       return;
@@ -275,10 +341,15 @@ function GameArena({
       finish(10, 'Draw — great match!');
       return;
     }
-    const computerChoice = open[Math.floor(Math.random() * open.length)];
+    const computerChoice = findBestAiMove(next);
+    if (computerChoice < 0) {
+      setTicBoard(next);
+      finish(10, 'Draw — great match!');
+      return;
+    }
     next[computerChoice] = 'O';
     setTicBoard(next);
-    if (win('O')) finish(8, 'Computer won — try again!');
+    if (getWinner(next) === 'O') finish(5, 'AI won — try again!');
   };
 
   const handleFight = (damage: number) => {
@@ -529,15 +600,16 @@ export function PostOrderFunZone({ orderCode, customerName }: PostOrderFunZonePr
   const [points, setPoints] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [copyStatus, setCopyStatus] = useState('');
-  const giftCardCode = useMemo(
-    () => `THANKYOU50-${orderCode.replace(/[^A-Z0-9]/gi, '').slice(-5)}`,
-    [orderCode]
+  const gameCouponCode = useMemo(
+    () =>
+      `GAME${points}-${orderCode.replace(/[^A-Z0-9]/gi, '').slice(-5)}`,
+    [orderCode, points]
   );
 
   const copyGift = async () => {
     try {
-      await navigator.clipboard.writeText(giftCardCode);
-      setCopyStatus('Gift card code copied!');
+      await navigator.clipboard.writeText(gameCouponCode);
+      setCopyStatus('Game coupon code copied!');
     } catch {
       setCopyStatus('Copy failed — select the code.');
     }
@@ -550,8 +622,8 @@ export function PostOrderFunZone({ orderCode, customerName }: PostOrderFunZonePr
           <div className="inline-flex items-center gap-2 rounded-full bg-[#FFF1EC] px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#E84A27]">
             <Sparkles className="h-3.5 w-3.5" /> Thank you, {customerName || 'food lover'}
           </div>
-          <h2 className="mt-3 font-display text-2xl font-bold text-[#171614]">Your order is in — enter the game arcade!</h2>
-          <p className="mt-1 text-sm text-[#6B6661]">Start, play, finish and turn your points into next-order rewards.</p>
+          <h2 className="mt-3 font-display text-2xl font-bold text-[#171614]">Your order is in — play the real AI game!</h2>
+          <p className="mt-1 text-sm text-[#6B6661]">Win, draw, or lose against the AI. Your result points become a coupon code.</p>
         </div>
         <button type="button" onClick={() => setSoundOn((current) => !current)} className="inline-flex items-center gap-2 rounded-xl border border-stone-200 bg-white px-4 py-2 text-sm font-semibold text-[#171614] cursor-pointer">
           {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />} {soundOn ? 'Music on' : 'Music off'}
@@ -560,25 +632,25 @@ export function PostOrderFunZone({ orderCode, customerName }: PostOrderFunZonePr
 
       <div className="relative mt-6 grid gap-4 lg:grid-cols-[1.15fr_.85fr]">
         <div className="gift-card-3d rounded-3xl p-6 text-white">
-          <div className="flex items-center justify-between"><Gift className="h-8 w-8" /><span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">THANK YOU GIFT</span></div>
-          <p className="mt-8 text-sm font-medium text-white/80">Your next delicious order</p>
-          <p className="mt-1 text-4xl font-black">₹50 OFF</p>
+          <div className="flex items-center justify-between"><Gift className="h-8 w-8" /><span className="rounded-full bg-white/20 px-3 py-1 text-xs font-bold">AI GAME REWARD</span></div>
+          <p className="mt-8 text-sm font-medium text-white/80">Points earned from this match</p>
+          <p className="mt-1 text-4xl font-black">₹{points} OFF</p>
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <code className="rounded-lg bg-black/25 px-3 py-2 text-sm font-bold tracking-wider">{giftCardCode}</code>
+            <code className="rounded-lg bg-black/25 px-3 py-2 text-sm font-bold tracking-wider">{gameCouponCode}</code>
             <button type="button" onClick={copyGift} className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3 py-2 text-xs font-bold text-[#171614] cursor-pointer">
-              {copyStatus === 'Gift card code copied!' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy
+              {copyStatus === 'Game coupon code copied!' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} Copy
             </button>
           </div>
           {copyStatus && <p className="mt-2 text-xs text-white/90">{copyStatus}</p>}
         </div>
         <div className="rounded-3xl bg-[#171614] p-6 text-white">
           <div className="flex items-center justify-between"><div><p className="text-xs font-semibold uppercase tracking-wider text-white/60">Coupon points</p><p className="mt-1 text-4xl font-black tabular-nums">{points}</p></div><Trophy className="h-10 w-10 text-[#FBBF24]" /></div>
-          <p className="mt-5 text-sm text-white/75">Every completed game adds points to your next-order coupon balance.</p>
-          <div className="mt-5 flex flex-wrap gap-2">{['100 pts = ₹10', '250 pts = ₹25', '500 pts = ₹50'].map((reward) => <span key={reward} className="rounded-full border border-white/20 px-3 py-1 text-xs font-bold">{reward}</span>)}</div>
+          <p className="mt-5 text-sm text-white/75">Win 30 points, draw 10 points, or lose 5 points. The code uses your earned points.</p>
+          <div className="mt-5 flex flex-wrap gap-2">{['Win = 30 pts', 'Draw = 10 pts', 'Loss = 5 pts'].map((reward) => <span key={reward} className="rounded-full border border-white/20 px-3 py-1 text-xs font-bold">{reward}</span>)}</div>
         </div>
       </div>
 
-      <div className="relative mt-6 flex items-center justify-between"><h3 className="font-display text-xl font-bold text-[#171614]">Choose your arcade game</h3><span className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B6661]"><Gamepad2 className="h-4 w-4" />12 games</span></div>
+      <div className="relative mt-6 flex items-center justify-between"><h3 className="font-display text-xl font-bold text-[#171614]">Challenge the AI</h3><span className="inline-flex items-center gap-1 text-xs font-semibold text-[#6B6661]"><Gamepad2 className="h-4 w-4" />Real AI game</span></div>
       <div className="relative mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {GAMES.map((game) => (
           <button key={game.id} type="button" onClick={() => setSelectedGame(game)} style={{ '--game-accent': game.accent, '--game-soft': game.soft } as CSSProperties} className="game-card text-left">
