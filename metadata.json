@@ -1,0 +1,6 @@
+{
+  "name": "Food Delivery",
+  "description": "Complete food delivery web application to browse restaurants, search dishes, manage cart and checkout, track live orders, and administer menu items and orders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
